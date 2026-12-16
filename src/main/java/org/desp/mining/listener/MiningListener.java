@@ -104,11 +104,13 @@ public class MiningListener implements Listener {
             // DB 의 amount 가 기본 지급 개수이며, 더블 드랍이면 2배가 된다.
             MiningItemDto rewardData = itemRepository.getCachedItem(MMOItems.getID(rewardItem));
             int baseAmount = rewardData == null ? 1 : rewardData.getAmount();
-            int dropAmount = MiningSkillService.rollDoubleDrop(miningData) ? baseAmount * 2 : baseAmount;
-            if (dropAmount > 1) {
+            // 기본 개수(amount)가 2 이상인 아이템도 있으므로 개수가 아니라 실제 발동 여부로 판단한다.
+            boolean doubleDrop = MiningSkillService.rollDoubleDrop(miningData);
+            int dropAmount = doubleDrop ? baseAmount * 2 : baseAmount;
+            if (doubleDrop) {
                 triggeredSkills.add("§6더블 드랍");
             }
-            String doubleDropSuffix = dropAmount > 1 ? " §6§o(더블 드랍!)" : "";
+            String doubleDropSuffix = doubleDrop ? " §6§o(더블 드랍!)" : "";
             // 채광 이벤트 진행 중이면 모든 계산이 끝난 최종 보상 개수에 +1
             boolean eventBonus = MiningEventCommand.isEventActive();
             if (eventBonus) {

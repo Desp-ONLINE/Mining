@@ -32,6 +32,8 @@ public class MiningBagItems {
     public static final int CONDENSE_SIZE = 50;
     // 한 번에 회수할 수 있는 최대 수량 (하위 아이템 기준)
     public static final int MAX_WITHDRAW = 2000;
+    // 응집 아이템이 없는 일반 광물은 낱개로만 지급하므로 한 번에 회수할 수 있는 수량을 줄인다.
+    public static final int MAX_WITHDRAW_NO_CONDENSED = 300;
 
     // 일괄 판매 대상이 되는 광물
     private static final List<String> ORE_IDS = List.of(IRON, GOLD, LAPIS, DIAMOND, EMERALD);
@@ -84,6 +86,16 @@ public class MiningBagItems {
         return baseIdOf(itemId) != null;
     }
 
+    /** 응집 아이템이 있는 아이템인지 확인한다. 철, 금, 청금석, 다이아몬드, 에메랄드는 응집 아이템이 없다. */
+    public static boolean hasCondensed(String itemId) {
+        return STORABLE_SET.contains(itemId) && !ORE_SET.contains(itemId);
+    }
+
+    /** 한 번에 회수할 수 있는 최대 수량을 반환한다. */
+    public static int maxWithdrawOf(String itemId) {
+        return hasCondensed(itemId) ? MAX_WITHDRAW : MAX_WITHDRAW_NO_CONDENSED;
+    }
+
     public static String condensedIdOf(String itemId) {
         String override = CONDENSED_OVERRIDE.get(itemId);
         return override != null ? override : itemId + CONDENSED_SUFFIX;
@@ -110,7 +122,7 @@ public class MiningBagItems {
             if (CONDENSED_OVERRIDE.containsKey(base)) {
                 return null;
             }
-            return STORABLE_SET.contains(base) ? base : null;
+            return hasCondensed(base) ? base : null;
         }
         return null;
     }

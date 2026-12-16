@@ -37,7 +37,7 @@ public class MiningBagService {
         }
         player.sendMessage("");
         player.sendMessage(ColorManager.format("#AAAAAA /광물가방 판매 #FFEA80가방에 있는 광물을 한 번에 판매할 수 있으며, 래디언트스톤, 네더라이트, 퓨전스틸은 판매되지 않습니다."));
-        player.sendMessage(ColorManager.format("#AAAAAA /광물가방 회수 [광물/등급] (개수) #FFEA80가방의 광물을 한 번에 최대 2,000개까지 메일함으로 회수할 수 있으며, 50개마다 응집 아이템으로 묶여서 지급됩니다."));
+        player.sendMessage(ColorManager.format("#AAAAAA /광물가방 회수 [광물/등급] (개수) #FFEA80가방의 광물을 메일함으로 회수할 수 있습니다. 철, 금, 청금석, 다이아몬드, 에메랄드는 한 번에 최대 300개까지 낱개로 지급되며, 그 밖의 광물은 최대 2,000개까지 50개마다 응집 아이템으로 묶여서 지급됩니다."));
         player.sendMessage(ColorManager.format("#AAAAAA /광물가방 넣기 (광물/등급) #FFEA80인벤토리에 있는 광물, 래디언트스톤, 네더라이트, 퓨전스틸을 응집 아이템까지 포함해서 가방에 다시 넣을 수 있습니다."));
         player.sendMessage(ColorManager.format("#7B7B7B   래디언트 스톤은 일반, 레어, 에픽, 유니크, 레전더리 중 하나의 등급으로 입력하시면 됩니다."));
         player.sendMessage("");
@@ -119,9 +119,10 @@ public class MiningBagService {
             player.sendMessage(ColorManager.format("#FF8888 1개 이상으로 입력해주세요."));
             return;
         }
-        if (amount > MiningBagItems.MAX_WITHDRAW) {
+        int maxWithdraw = MiningBagItems.maxWithdrawOf(itemId);
+        if (amount > maxWithdraw) {
             player.sendMessage(ColorManager.format(
-                    "#FF8888 한 번에 최대 " + NumberUtil.applyComma(MiningBagItems.MAX_WITHDRAW) + "개까지만 회수할 수 있습니다."
+                    "#FF8888 한 번에 최대 " + NumberUtil.applyComma(maxWithdraw) + "개까지만 회수할 수 있습니다."
             ));
             return;
         }
@@ -132,12 +133,16 @@ public class MiningBagService {
             return;
         }
 
-        // 50개마다 응집 아이템 1개로 묶고, 남는 수량은 낱개로 지급한다.
-        int condensedAmount = amount / MiningBagItems.CONDENSE_SIZE;
-        int looseAmount = amount % MiningBagItems.CONDENSE_SIZE;
+        // 응집 아이템이 있으면 50개마다 응집 아이템 1개로 묶고, 남는 수량은 낱개로 지급한다.
+        // 응집 아이템이 없는 일반 광물은 전부 낱개로 지급한다.
+        boolean hasCondensed = MiningBagItems.hasCondensed(itemId);
+        int condensedAmount = hasCondensed ? amount / MiningBagItems.CONDENSE_SIZE : 0;
+        int looseAmount = hasCondensed ? amount % MiningBagItems.CONDENSE_SIZE : amount;
 
         ItemStack looseItem = MMOItems.plugin.getItem(Type.MISCELLANEOUS, itemId);
-        ItemStack condensedItem = MMOItems.plugin.getItem(Type.MISCELLANEOUS, MiningBagItems.condensedIdOf(itemId));
+        ItemStack condensedItem = hasCondensed
+                ? MMOItems.plugin.getItem(Type.MISCELLANEOUS, MiningBagItems.condensedIdOf(itemId))
+                : null;
         if ((looseAmount > 0 && looseItem == null) || (condensedAmount > 0 && condensedItem == null)) {
             player.sendMessage(ColorManager.format("#FF8888 아이템 데이터를 찾을 수 없습니다."));
             return;
@@ -206,7 +211,7 @@ public class MiningBagService {
             return;
         }
         // 개수를 적지 않으면 한 번에 회수할 수 있는 최대치까지만 회수한다.
-        withdraw(player, itemId, Math.min(owned, MiningBagItems.MAX_WITHDRAW));
+        withdraw(player, itemId, Math.min(owned, MiningBagItems.maxWithdrawOf(itemId)));
     }
 
     /**
